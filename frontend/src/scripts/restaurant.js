@@ -9,10 +9,12 @@ const $ = (id) => document.getElementById(id);
 
 function renderHours(restaurant) {
   const list = $('hours-list');
-  if (!restaurant.hours.length) return list.remove();
+  if (!list) return;
+  const hours = Array.isArray(restaurant.hours) ? restaurant.hours : [];
+  if (!hours.length) return list.remove();
   const today = weekdayOfLocal(nowInZoneLocal(restaurant.timezone));
   const rows = WEEKDAYS.map((name, day) => {
-    const h = restaurant.hours.find((x) => x.weekday === day);
+    const h = hours.find((x) => x.weekday === day);
     const li = document.createElement('li');
     if (day === today) li.className = 'is-today';
     const label = document.createElement('span');
@@ -26,6 +28,7 @@ function renderHours(restaurant) {
 }
 
 function render(restaurant, index) {
+  document.body.classList.remove('theme-roma', 'theme-firenze');
   document.body.classList.add(themeAt(index));
   document.title = restaurant.name;
   $('restaurant-name').textContent = restaurant.name;
@@ -42,22 +45,31 @@ function render(restaurant, index) {
 async function init() {
   renderAccountBar();
   const state = $('state');
-  const id = new URLSearchParams(location.search).get('id');
+  const id = new URLSearchParams(window.location.search).get('id');
   try {
     const restaurants = sortRestaurants(await catalog.listRestaurants());
-    const index = restaurants.findIndex((r) => r.id === id);
+    const index = restaurants.findIndex((restaurant) => restaurant.id === id);
     if (index === -1) {
       state.textContent = 'Ресторан не найден или временно недоступен.';
-      state.append(Object.assign(document.createElement('a'), { href: 'index.html', className: 'reserve-button', textContent: 'ко всем ресторанам' }));
+      const link = document.createElement('a');
+      link.href = 'index.html';
+      link.className = 'reserve-button';
+      link.textContent = 'ко всем ресторанам';
+      state.append(link);
       return;
     }
     state.hidden = true;
     $('restaurant').hidden = false;
     render(restaurants[index], index);
   } catch (err) {
-    state.textContent = err.detail ?? 'Не удалось загрузить ресторан';
-    const retry = Object.assign(document.createElement('button'), { className: 'reserve-button', textContent: 'повторить' });
-    retry.addEventListener('click', () => location.reload());
+    console.error('Ошибка загрузки ресторана:', err);
+    state.textContent = err?.detail ?? 'Не удалось загрузить ресторан';
+    const retry = Object.assign(document.createElement('button'), {
+      type: 'button',
+      className: 'reserve-button',
+      textContent: 'повторить'
+    });
+    retry.addEventListener('click', () => window.location.reload());
     state.append(retry);
   }
 }

@@ -4,7 +4,7 @@
   --button-hover-color: #fff4e85b;
   --button-active-color: #fff4e894;
   --background-color: #241201;
-  --reserve-form-bg: rgb(36, 18, 1, 0.7);
+  --reserve-form-bg: rgba(36, 18, 1, 0.7);
   --form-section-bg: url("../images/form_section_bg.jpg");
   --error-color: #ff6b6b;
   --success-color: #8fd19e;
