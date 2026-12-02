@@ -12,3 +12,7 @@ class Forbidden(DomainError):
 
 class Conflict(DomainError):
     http_status = 409
+
+
+class ServiceUnavailable(DomainError):
+    http_status = 503

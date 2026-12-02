@@ -11,6 +11,7 @@ class Settings(BaseSettings):
     jwt_algorithm: str = "HS256"
     hold_ttl_minutes: int = 10
     slot_minutes: int = 90
+    grpc_port: int = 50051
 
 
 settings = Settings()

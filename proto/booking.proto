@@ -1,0 +1,16 @@
+syntax = "proto3";
+
+package booking.v1;
+
+service BookingInternal {
+  rpc HasFutureBookings(HasFutureBookingsRequest) returns (HasFutureBookingsResponse);
+}
+
+message HasFutureBookingsRequest {
+  string table_id = 1;
+}
+
+message HasFutureBookingsResponse {
+  bool has_future_bookings = 1;
+  int32 count = 2;
+}

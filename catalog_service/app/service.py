@@ -8,6 +8,7 @@ from sqlalchemy.exc import IntegrityError
 from sqlalchemy.ext.asyncio import AsyncSession
 
 from .auth import CurrentUser
+from .booking_client import BookingClient
 from .cache import Cache
 from .config import settings
 from .errors import Conflict, Forbidden, NotFound
@@ -32,8 +33,13 @@ def _now_iso() -> str:
 
 
 class CatalogService:
-    def __init__(self, session: AsyncSession, cache: Cache):
-        self.s, self.cache = session, cache
+    def __init__(
+        self,
+        session: AsyncSession,
+        cache: Cache,
+        bookings: BookingClient | None = None,
+    ):
+        self.s, self.cache, self.bookings = session, cache, bookings
 
     async def list_restaurants(self, city: str | None) -> list[RestaurantOut]:
         async def load():
@@ -147,6 +153,13 @@ class CatalogService:
         )
         if t is None:
             raise NotFound("Стол не найден")
+        if self.bookings and patch.is_active is False and t.is_active:
+            future = await self.bookings.count_future_bookings(t.id)
+            if future:
+                raise Conflict(
+                    f"На этот стол есть будущие брони ({future}). "
+                    "Отмените или перенесите их перед отключением"
+                )
         for k, v in patch.model_dump(exclude_unset=True).items():
             setattr(t, k, v)
         t.version += 1

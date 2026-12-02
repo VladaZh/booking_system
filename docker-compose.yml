@@ -39,6 +39,7 @@ services:
       CATALOG_REDIS_URL: redis://redis:6379/0
       CATALOG_JWT_SECRET: dev-secret
       CATALOG_SEED_DEMO: "true"
+      CATALOG_BOOKING_GRPC_TARGET: booking:50051
     ports:
       - "8001:8000"
     depends_on:

@@ -7,3 +7,5 @@ pydantic-settings>=2.3
 pyjwt>=2.8
 aio-pika>=9.4
 alembic>=1.13
+grpcio>=1.64
+protobuf>=4.25

@@ -8,4 +8,5 @@ pyjwt>=2.8
 aio-pika>=9.4
 redis>=5.0
 alembic>=1.13
-tzdata
+grpcio>=1.64
+protobuf>=4.25

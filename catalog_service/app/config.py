@@ -12,6 +12,8 @@ class Settings(BaseSettings):
     cache_ttl_seconds: int = 300
     list_cache_ttl_seconds: int = 60
     seed_demo: bool = False
+    booking_grpc_target: str | None = None
+    booking_grpc_timeout_seconds: float = 3.0
 
 
 settings = Settings()

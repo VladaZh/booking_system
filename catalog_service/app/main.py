@@ -7,6 +7,7 @@ from fastapi.responses import JSONResponse
 
 from .api import router
 from .cache import NullCache, RedisCache
+from .booking_client import BookingClient
 from .config import settings
 from .errors import DomainError
 from .messaging import LogPublisher, RabbitPublisher, relay_loop
@@ -19,6 +20,13 @@ logging.basicConfig(level=logging.INFO)
 async def lifespan(app: FastAPI):
     app.state.cache = (
         RedisCache(settings.redis_url) if settings.redis_url else NullCache()
+    )
+    app.state.booking_client = (
+        BookingClient(
+            settings.booking_grpc_target, settings.booking_grpc_timeout_seconds
+        )
+        if settings.booking_grpc_target
+        else None
     )
     if settings.seed_demo:
         try:
@@ -38,6 +46,8 @@ async def lifespan(app: FastAPI):
     await asyncio.gather(relay, return_exceptions=True)
     await publisher.close()
     await app.state.cache.close()
+    if app.state.booking_client:
+        await app.state.booking_client.close()
 
 
 app = FastAPI(title="Catalog Service", version="0.1.0", lifespan=lifespan)

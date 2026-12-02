@@ -8,6 +8,7 @@ from fastapi.responses import JSONResponse
 from app.api import router
 from app.config import settings
 from app.domain import DomainError
+from app.grpc_server import build_server
 from app.messaging import (
     LogPublisher,
     RabbitPublisher,
@@ -33,7 +34,10 @@ async def lifespan(app: FastAPI):
     ]
     if settings.rabbitmq_url:
         tasks.append(asyncio.create_task(consume_catalog_events(stop)))
+    grpc_server = build_server(settings.grpc_port)
+    await grpc_server.start()
     yield
+    await grpc_server.stop(grace=5)
     stop.set()
     for t in tasks:
         t.cancel()

@@ -23,7 +23,9 @@ router_api = APIRouter(prefix="/api")
 def get_service(
     request: Request, session: AsyncSession = Depends(get_session)
 ) -> CatalogService:
-    return CatalogService(session, request.app.state.cache)
+    return CatalogService(
+        session, request.app.state.cache, request.app.state.booking_client
+    )
 
 
 @router_api.get("/version")
