@@ -88,8 +88,19 @@ class BookingService:
                     self.s.add(booking)
                     await self.s.flush()
             except IntegrityError as e:
-                if "no_overlapping_bookings" in str(e.orig):
+                await self.s.rollback()
+                err_str = str(e.orig)
+                if "no_overlapping_bookings" in err_str:
                     continue
+                if idem_key:
+                    existing = await self.s.scalar(
+                        select(Booking).where(
+                            Booking.guest_id == user.id,
+                            Booking.idempotency_key == idem_key,
+                        )
+                    )
+                    if existing:
+                        return existing
                 raise
             self._emit(booking)
             await self.s.commit()

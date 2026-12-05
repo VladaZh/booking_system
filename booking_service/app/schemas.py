@@ -1,5 +1,5 @@
 import uuid
-from datetime import datetime
+from datetime import datetime, timezone
 
 from pydantic import AwareDatetime, BaseModel, Field
 
@@ -34,9 +34,9 @@ class BookingOut(BaseModel):
             table_id=b.table_id,
             party_size=b.party_size,
             status=b.status,
-            starts_at=b.period.lower,
-            ends_at=b.period.upper,
-            expires_at=b.expires_at,
+            starts_at=b.period.lower.astimezone(timezone.utc),
+            ends_at=b.period.upper.astimezone(timezone.utc),
+            expires_at=b.expires_at.astimezone(timezone.utc) if b.expires_at else None,
         )
 
 
