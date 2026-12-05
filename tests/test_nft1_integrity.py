@@ -5,20 +5,8 @@ from datetime import timedelta
 
 import pytest
 
-from helpers import (
-    ACTIVE_STATUSES,
-    SLOT_MINUTES,
-    Api,
-    book,
-    db,
-    iso,
-    new_guest,
-    next_day,
-    parse_dt,
-    safe_json,
-    scalar,
-    slot,
-)
+from helpers import (ACTIVE_STATUSES, SLOT_MINUTES, Api, book, db, iso, new_guest, next_day, parse_dt, rows, safe_json,
+                     scalar, slot)
 
 pytestmark = pytest.mark.usefixtures("stack")
 PARALLEL = 20
@@ -43,9 +31,7 @@ def parallel_result(single_table_restaurant, guests20):
 
 def test_exactly_one_of_parallel_requests_succeeds(parallel_result):
     codes = [code for code, _ in parallel_result["results"]]
-    assert (
-        codes.count(201) == 1
-    ), f"Успешных броней должно быть ровно одна, коды ответов: {sorted(codes)}"
+    assert codes.count(201) == 1, f"Успешных броней должно быть ровно одна, коды ответов: {sorted(codes)}"
 
 
 def test_all_other_parallel_requests_get_conflict(parallel_result):
@@ -60,42 +46,25 @@ def test_database_holds_single_active_booking_for_slot(parallel_result):
             conn,
             "SELECT count(*) FROM bookings WHERE table_id = %s AND status = ANY(%s) "
             "AND period && tstzrange(%s::timestamptz, %s::timestamptz, '[)')",
-            (
-                winner["table_id"],
-                list(ACTIVE_STATUSES),
-                winner["starts_at"],
-                winner["ends_at"],
-            ),
-        )
+            (winner["table_id"], list(ACTIVE_STATUSES), winner["starts_at"], winner["ends_at"]))
     assert count == 1
 
 
 def test_database_itself_rejects_overlapping_booking(parallel_result):
+    """Ограничение целостности работает на уровне БД, а не только в коде сервиса."""
     psycopg = pytest.importorskip("psycopg")
     winner = next(body for code, body in parallel_result["results"] if code == 201)
     start, end = parse_dt(winner["starts_at"]), parse_dt(winner["ends_at"])
-    insert = (
-        "INSERT INTO bookings (id, restaurant_id, table_id, guest_id, party_size, period, status) "
-        "VALUES (%s, %s, %s, %s, 2, tstzrange(%s::timestamptz, %s::timestamptz, '[)'), 'CONFIRMED')"
-    )
+    insert = ("INSERT INTO bookings (id, restaurant_id, table_id, guest_id, party_size, period, status) "
+              "VALUES (%s, %s, %s, %s, 2, tstzrange(%s::timestamptz, %s::timestamptz, '[)'), 'CONFIRMED')")
 
     def params(a, b):
-        return (
-            str(uuid.uuid4()),
-            winner["restaurant_id"],
-            winner["table_id"],
-            str(uuid.uuid4()),
-            a,
-            b,
-        )
+        return (str(uuid.uuid4()), winner["restaurant_id"], winner["table_id"], str(uuid.uuid4()), a, b)
 
     with db("booking") as conn:
         with pytest.raises(psycopg.errors.ExclusionViolation):
             with conn.cursor() as cur:
-                cur.execute(
-                    insert,
-                    params(start + timedelta(minutes=30), end + timedelta(minutes=30)),
-                )
+                cur.execute(insert, params(start + timedelta(minutes=30), end + timedelta(minutes=30)))
         conn.rollback()
         with conn.cursor() as cur:
             cur.execute(insert, params(end, end + timedelta(minutes=SLOT_MINUTES)))
@@ -111,9 +80,7 @@ def test_cancelled_booking_frees_the_slot(single_table_restaurant):
     assert created.status_code == 201, created.text
     assert book(Api(second.access), restaurant.id, starts_at).status_code == 409
 
-    cancelled = Api(first.access).post(
-        "booking", f"/v1/bookings/{created.json()['id']}/cancel"
-    )
+    cancelled = Api(first.access).post("booking", f"/v1/bookings/{created.json()['id']}/cancel")
     assert cancelled.status_code == 200, cancelled.text
     retry = book(Api(second.access), restaurant.id, starts_at)
     assert retry.status_code == 201, retry.text
@@ -123,7 +90,5 @@ def test_bookings_of_different_times_do_not_conflict(single_table_restaurant):
     guest = new_guest()
     api = Api(guest.access)
     for hour in (10, 14, 18):
-        resp = book(
-            api, single_table_restaurant.id, iso(slot(days=next_day(), hour=hour))
-        )
+        resp = book(api, single_table_restaurant.id, iso(slot(days=next_day(), hour=hour)))
         assert resp.status_code == 201, resp.text
