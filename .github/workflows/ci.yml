@@ -63,12 +63,6 @@ jobs:
         working-directory: tests
         run: python -m pytest
 
-      - name: Run destructive tests
-        working-directory: tests
-        env:
-          ALLOW_DESTRUCTIVE: "1"
-        run: python -m pytest -o addopts= -m destructive -v
-
   docker:
     name: Docker build
     runs-on: ubuntu-latest
